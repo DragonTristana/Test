@@ -1,11 +1,11 @@
-name: xcode-27
+name: Homebrew CA certificates
 
 on:
   workflow_dispatch:
 
 jobs:
   inspect-ca-certificates:
-    runs-on: xcode-27
+    runs-on: macos-15-intel
 
     steps:
       - name: Update ca-certificates on Intel
