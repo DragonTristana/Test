@@ -1,0 +1,41 @@
+name: Repro Issue 15621 (LocalDB 8192 Sector Size)
+
+on:
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+jobs:
+  repro-localdb-failure:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+    steps:
+      - name: Check physical sector size and OS info
+        shell: pwsh
+        run: |
+          $sectorSize = (Get-Volume -DriveLetter C | Get-Partition | Get-Disk).PhysicalSectorSize
+          Write-Host "Runner OS: ${{ matrix.os }} | Arch: $env:PROCESSOR_ARCHITECTURE"
+          Write-Host "Assigned VM C: drive physical sector size: $sectorSize bytes"
+          if ($sectorSize -eq 8192) {
+            Write-Warning "Landed on an 8192-byte sector VM! LocalDB should fail in the next step."
+          }
+
+      - name: Start LocalDB (Trigger Error 5178)
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqllocaldb info MSSQLLocalDB
+
+      - name: Dump SQL Server Error Log on Failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $errorLog = "$env:LOCALAPPDATA\Microsoft\Microsoft SQL Server Local DB\Instances\MSSQLLocalDB\error.log"
+          if (Test-Path $errorLog) {
+            Get-Content -Path $errorLog
+          } else {
+            Write-Host "Error log not found at $errorLog"
+          }
