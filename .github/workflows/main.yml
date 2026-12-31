@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  inspect-ca-certificates:
+  update-ca-certificates:
     runs-on: macos-15-intel
 
     steps:
