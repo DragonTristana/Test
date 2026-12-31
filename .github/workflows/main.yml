@@ -1,15 +1,37 @@
-name: Homebrew CA certificates
+name: Verify kcpassword Match
 
 on:
   workflow_dispatch:
+  push:
 
 jobs:
-  update-ca-certificates:
-    runs-on: macos-15-intel
-
+  test-kcpassword:
+    runs-on: macos-26-intel 
     steps:
-      - name: Update ca-certificates on Intel
+      - name: Verify /etc/kcpassword match
         run: |
-          BREW_PREFIX=$(brew --prefix)
-          rm -rf "$BREW_PREFIX/Cellar/ca-certificates" "$BREW_PREFIX/opt/ca-certificates"
-          brew install ca-certificates
+          # Decode /etc/kcpassword using Python (standard macOS XOR key)
+          PASS=$(sudo python3 -c '
+          key = [0x7D, 0x89, 0x52, 0x23, 0xD2, 0xBC, 0xDD, 0xEA, 0xA3, 0xB9, 0x1F]
+          data = open("/etc/kcpassword", "rb").read()
+          out = bytearray()
+          for i, b in enumerate(data):
+              val = b ^ key[i % len(key)]
+              if val == 0:
+                  break
+              out.append(val)
+          print(out.decode("utf-8"), end="")
+          ')
+
+          # Check if the generated password starts with a dash
+          if [[ "$PASS" == -* ]]; then
+            echo "::warning::Generated password starts with a dash (-)"
+          fi
+
+          # Test actual authentication against the runner account
+          if dscl . -authonly runner "$PASS"; then
+            echo "✅ Success: Authentication succeeded for user 'runner' using the password stored in /etc/kcpassword."
+          else
+            echo "❌ Failure: Authentication failed for user 'runner' using the password stored in /etc/kcpassword."
+            exit 1
+          fi
