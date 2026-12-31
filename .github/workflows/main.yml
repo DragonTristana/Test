@@ -8,6 +8,7 @@ jobs:
     runs-on: xcode-27
 
     steps:
+      - run: uname -m
       - name: Inspect Homebrew cacert.pem
         run: |
           ARCH=$(uname -m)
