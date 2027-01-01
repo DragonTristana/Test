@@ -1,48 +1,26 @@
-name: Verify kcpassword Match 
+name: Inspect Homebrew cacert.pem
 
 on:
   workflow_dispatch:
 
 jobs:
-  test-kcpassword:
-    name: Runner ${{ matrix.instance }}
-    runs-on: macos-26-intel 
-    strategy:
-      fail-fast: false
-      matrix:
-        instance: [
-          1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
-          11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-          21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
-          31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
-          41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
-          51, 52, 53, 54, 55, 56, 57, 58, 59, 60
-        ]
+  inspect-cacert:
+    runs-on: macos-15
     steps:
-      - name: Verify /etc/kcpassword match
+      - name: Inspect Homebrew cacert.pem
         run: |
-          # Decode /etc/kcpassword using Python (standard macOS XOR key)
-          PASS=$(sudo python3 -c '
-          key = [0x7D, 0x89, 0x52, 0x23, 0xD2, 0xBC, 0xDD, 0xEA, 0xA3, 0xB9, 0x1F]
-          data = open("/etc/kcpassword", "rb").read()
-          out = bytearray()
-          for i, b in enumerate(data):
-              val = b ^ key[i % len(key)]
-              if val == 0:
-                  break
-              out.append(val)
-          print(out.decode("utf-8"), end="")
-          ')
+          ARCH=$(uname -m)
+          CERT_PATH="$(brew --prefix ca-certificates)/share/ca-certificates/cacert.pem"
+          INSTALLED_VER=$(brew list --versions ca-certificates || echo "not installed")
 
-          # Check if the generated password starts with a dash
-          if [[ "$PASS" == -* ]]; then
-            echo "::warning::Generated password starts with a dash (-)"
-          fi
+          echo "Runner: ${{ runner.os }} ($ARCH)"
+          echo "Installed version: $INSTALLED_VER"
+          echo "Bundle: $CERT_PATH"
 
-          # Test actual authentication against the runner account
-          if dscl . -authonly runner "$PASS"; then
-            echo "✅ Success: Authentication succeeded for user 'runner' using the password stored in /etc/kcpassword."
-          else
-            echo "❌ Failure: Authentication failed for user 'runner' using the password stored in /etc/kcpassword."
+          if grep -qiE "eMudhra|emSign" "$CERT_PATH"; then
+            echo "❌ VULNERABLE: Outdated eMudhra/emSign root certificate found."
             exit 1
+          else
+            echo "✅ CLEAN: eMudhra/emSign root certificate removed."
           fi
+
