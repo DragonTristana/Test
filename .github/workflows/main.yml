@@ -13,10 +13,9 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Verify NVM_DIR for fresh user
-        run: |
-          sudo useradd -m -s /bin/bash nvmcheck
-          sudo su - nvmcheck -c '
-            printf "home=%s NVM_DIR=%s\n" "$HOME" "${NVM_DIR:-unset}"
-            test -z "${NVM_DIR:-}" || test "$NVM_DIR" = "$HOME/.nvm"
-          '
+     - run: |
+      sudo useradd -m -s /bin/bash nvmcheck
+      sudo su - nvmcheck -c '
+        printf "home=%s NVM_DIR=%s\n" "$HOME" "${NVM_DIR:-unset}"
+        test -z "${NVM_DIR:-}" || test "$NVM_DIR" = "$HOME/.nvm"
+      '
