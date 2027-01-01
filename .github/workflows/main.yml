@@ -1,29 +1,33 @@
-name: Inspect Homebrew cacert.pem
+name: Verify NVM_DIR Isolation
 
 on:
   workflow_dispatch:
 
 jobs:
-  Check:
+  verify-nvm-dir:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
     runs-on: ${{ matrix.os }}
+
     steps:
-      - name: Inspect Homebrew cacert.pem
+      - name: Verify NVM_DIR after switching to a new login user
         run: |
-          ARCH=$(uname -m)
-          CERT_PATH="$(brew --prefix ca-certificates)/share/ca-certificates/cacert.pem"
-          INSTALLED_VER=$(brew list --versions ca-certificates || echo "not installed")
+          sudo useradd -m -s /bin/bash nvmcheck
 
-          echo "Runner: ${{ matrix.os }} ($ARCH)"
-          echo "Installed version: $INSTALLED_VER"
-          echo "Bundle: $CERT_PATH"
+          sudo su - nvmcheck -c '
+            echo "Target User:  $(whoami)"
+            echo "User HOME:    $HOME"
+            echo "Actual NVM:   ${NVM_DIR:-unset}"
+            echo "Expected NVM: unset or $HOME/.nvm"
+            echo "----------------------------------------"
 
-          if grep -qiE "eMudhra|emSign" "$CERT_PATH"; then
-            echo "❌ VULNERABLE: Outdated eMudhra/emSign root certificate found."
-            exit 1
-          else
-            echo "✅ CLEAN: eMudhra/emSign root certificate removed."
-          fi
+            if [ -z "${NVM_DIR:-}" ] || [ "$NVM_DIR" = "$HOME/.nvm" ]; then
+              echo "✅ PASS: NVM_DIR is properly isolated."
+            else
+              echo "❌ FAIL: NVM_DIR leaked ($NVM_DIR)"
+              echo "::error::NVM_DIR is set to $NVM_DIR instead of unset or $HOME/.nvm"
+              exit 1
+            fi
+          '
