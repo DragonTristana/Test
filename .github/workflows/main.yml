@@ -24,10 +24,9 @@ jobs:
             echo "----------------------------------------"
 
             if [ -z "${NVM_DIR:-}" ] || [ "$NVM_DIR" = "$HOME/.nvm" ]; then
-              echo "✅ PASS: NVM_DIR is properly isolated."
+              echo "✅ PASS: NVM_DIR points to $HOME/.nvm or unset"
             else
-              echo "❌ FAIL: NVM_DIR leaked ($NVM_DIR)"
-              echo "::error::NVM_DIR is set to $NVM_DIR instead of unset or $HOME/.nvm"
+              echo "❌ FAIL: NVM_DIR points to $NVM_DIR instead of $HOME/.nvm or unset"
               exit 1
             fi
           '
