@@ -5,7 +5,7 @@ on:
 
 jobs:
   Check:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Inspect Homebrew cacert.pem
         run: |
