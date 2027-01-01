@@ -29,3 +29,4 @@ jobs:
               echo "❌ FAIL: NVM_DIR points to $NVM_DIR instead of $HOME/.nvm or unset"
               exit 1
             fi
+          '
