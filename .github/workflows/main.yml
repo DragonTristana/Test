@@ -3,9 +3,6 @@ name: Inspect Homebrew cacert.pem
 on:
   workflow_dispatch:
 
-permissions:
-  actions: write 
-
 jobs:
   Check:
     runs-on: macos-26
@@ -26,31 +23,3 @@ jobs:
           else
             echo "✅ CLEAN: eMudhra/emSign root certificate removed."
           fi
-
-  queue-watchdog:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Monitor Check job queue time
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: |
-          # Wait 15 minutes (900 seconds), checking every 30 seconds
-          for i in {1..30}; do
-            sleep 30
-            STATUS=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
-              --jq '.jobs[] | select(.name=="Check") | .status')
-            
-            echo "Attempt $i/30: Check job status is '$STATUS'"
-            
-            if [ "$STATUS" != "queued" ]; then
-              echo "Job was picked up by a runner. Exiting watchdog."
-              exit 0
-            fi
-          done
-
-          echo "Check job still queued after 15 minutes. Cancelling and retrying..."
-          gh run cancel "$RUN_ID" --repo "$REPO"
-          sleep 5
-          gh run rerun "$RUN_ID" --repo "$REPO"
