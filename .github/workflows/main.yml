@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  inspect-cacert:
+  Check-:
     runs-on: macos-15
     steps:
       - name: Inspect Homebrew cacert.pem
