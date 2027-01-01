@@ -1,4 +1,4 @@
-name: Verify NVM_DIR Isolation
+name: Verify NVM_DIR 
 
 on:
   workflow_dispatch:
