@@ -2,34 +2,9 @@ name: Inspect Homebrew cacert.pem
 
 on:
   workflow_dispatch:
-    inputs:
-      rerun_target_id:
-        description: "Internal use: Run ID to rerun failed jobs for"
-        required: false
-        type: string
-
-permissions:
-  actions: write
-  contents: read
 
 jobs:
-  # 1. Runs when triggered by the retry job to rerun failed jobs of the previous run
-  rerun-failed:
-    if: github.event.inputs.rerun_target_id != ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Wait for run to finish and rerun failed jobs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh run watch "${{ github.event.inputs.rerun_target_id }}" --exit-status || true
-          sleep 10
-          gh run rerun "${{ github.event.inputs.rerun_target_id }}" --failed
-
-  # 2. Normal matrix check (runs only on manual start)
   Check:
-    if: github.event.inputs.rerun_target_id == ''
     strategy:
       fail-fast: false
       matrix:
@@ -50,16 +25,3 @@ jobs:
           else
             echo "✅ CLEAN: eMudhra/emSign root certificate removed."
           fi
-
-  # 3. Triggers this same workflow with the current run_id whenever Check fails
-  retry:
-    needs: Check
-    if: failure()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger self-rerun of failed jobs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh workflow run "${{ github.workflow }}" -F rerun_target_id=${{ github.run_id }}
